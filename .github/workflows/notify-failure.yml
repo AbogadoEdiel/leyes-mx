@@ -1,0 +1,30 @@
+name: notify-failure
+
+on:
+  workflow_run:
+    workflows: ["update laws"]
+    types: [completed]
+
+jobs:
+  notify:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const wf = context.payload.workflow_run;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Fallo: ${wf.name} #${wf.run_number}`,
+              body: [
+                `Detalles: ${wf.html_url}`,
+                `Rama: ${wf.head_branch}`,
+                `Commit: ${wf.head_sha}`,
+                `Fecha: ${wf.created_at}`
+              ].join('\n\n')
+            });
